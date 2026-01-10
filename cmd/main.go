@@ -1,4 +1,4 @@
-package pokemonlabbff
+package main
 
 import "pokemon-lab-bff/internal/boostrap"
 

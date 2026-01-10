@@ -9,11 +9,12 @@ import (
 type Config struct {
 	ServerPort    string `required:"true" split_words:"true"`
 	PokemonApiURL string `required:"true" split_words:"true"`
+	RegionApiURL  string `required:"true" split_words:"true"`
 }
 
 func LoadConfig() *Config {
 	var cfg Config
-	err := envconfig.Process("pokemon-lab-bff", &cfg)
+	err := envconfig.Process("", &cfg)
 	if err != nil {
 		log.Fatal(err.Error())
 	}

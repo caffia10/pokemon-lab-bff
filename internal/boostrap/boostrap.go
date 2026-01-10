@@ -23,5 +23,8 @@ func InitializeApp() {
 		cfg,
 	)
 
-	httpServer.Start()
+	err := httpServer.Start()
+	if err != nil {
+		panic(err)
+	}
 }
