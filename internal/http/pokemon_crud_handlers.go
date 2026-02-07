@@ -75,7 +75,8 @@ func DeletePokemonHandler(pkmCli *httpclient.PokemonClient) fiber.Handler {
 
 func ListPokemonsHandler(pkmCli *httpclient.PokemonClient) fiber.Handler {
 	return func(c fiber.Ctx) error {
-		pkm, err := pkmCli.ListPokemons()
+		// send empty filter for now, but you can extend the handler to parse query params and build the filter
+		pkm, err := pkmCli.ListPokemons(&core.PokemonFilter{})
 		if err != nil {
 			return err
 		}

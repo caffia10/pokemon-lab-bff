@@ -6,6 +6,20 @@ import (
 	"pokemon-lab-bff/internal/core"
 )
 
+type pokemon struct {
+	ID       string        `json:"id"`
+	Name     string        `json:"name"`
+	Types    []pokemonType `json:"types"`
+	ImgUrl   string        `json:"imgUrl"`
+	Category string        `json:"category"`
+	Weight   string        `json:"weight"`
+}
+
+type pokemonType struct {
+	Id   string `json:"id"`
+	Name string `json:"name"`
+}
+
 type PokemonClient struct {
 	hCli *http.Client
 	cfg  *config.Config
@@ -17,21 +31,64 @@ func NewPokemonClient(hc *http.Client, cfg *config.Config) *PokemonClient {
 
 func (pc *PokemonClient) GetPokemon(id string) (*core.Pokemon, error) {
 	url := pc.cfg.PokemonApiURL + id
-	return get[*core.Pokemon](pc.hCli, url)
+	pkm, err := get[*pokemon](pc.hCli, url)
+	if err != nil {
+		return nil, err
+	}
+	pkmModel := mapToModel(pkm)
+	return &pkmModel, nil
 }
 
 func (pc *PokemonClient) CreatePokemon(pkm *core.Pokemon) error {
-	return post(pc.hCli, pc.cfg.PokemonApiURL, pkm)
+	return post(pc.hCli, pc.cfg.PokemonApiURL, mapToDTO(pkm))
 }
 
 func (pc *PokemonClient) UpdatePokemon(pkm *core.Pokemon) error {
-	return put(pc.hCli, pc.cfg.PokemonApiURL, pkm)
+	return put(pc.hCli, pc.cfg.PokemonApiURL, mapToDTO(pkm))
 }
 
 func (pc *PokemonClient) DeletePokemon(id string) error {
 	return delete(pc.hCli, pc.cfg.PokemonApiURL+id)
 }
 
-func (pc *PokemonClient) ListPokemons() ([]core.Pokemon, error) {
-	return get[[]core.Pokemon](pc.hCli, pc.cfg.PokemonApiURL)
+func (pc *PokemonClient) ListPokemons(filter *core.PokemonFilter) ([]core.Pokemon, error) {
+	pkms, err := getByPost[[]*pokemon](pc.hCli, pc.cfg.PokemonApiURL, filter)
+	if err != nil {
+		return nil, err
+	}
+	ret := make([]core.Pokemon, len(pkms))
+	for i, pkm := range pkms {
+		ret[i] = mapToModel(pkm)
+	}
+	return ret, nil
+}
+
+func mapToModel(pkm *pokemon) core.Pokemon {
+	types := make([]string, len(pkm.Types))
+	for i, t := range pkm.Types {
+		types[i] = t.Name
+	}
+	return core.Pokemon{
+		ID:       pkm.ID,
+		Name:     pkm.Name,
+		Types:    types,
+		ImgUrl:   pkm.ImgUrl,
+		Category: pkm.Category,
+		Weight:   pkm.Weight,
+	}
+}
+
+func mapToDTO(pkm *core.Pokemon) *pokemon {
+	types := make([]pokemonType, len(pkm.Types))
+	for i, t := range pkm.Types {
+		types[i] = pokemonType{Name: t}
+	}
+	return &pokemon{
+		ID:       pkm.ID,
+		Name:     pkm.Name,
+		Types:    types,
+		ImgUrl:   pkm.ImgUrl,
+		Category: pkm.Category,
+		Weight:   pkm.Weight,
+	}
 }

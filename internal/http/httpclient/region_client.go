@@ -6,32 +6,61 @@ import (
 	"pokemon-lab-bff/internal/core"
 )
 
-type RegionClient struct {
+type location struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+	// TODO: add more fields if needed
+}
+
+type LocationClient struct {
 	hCli *http.Client
 	cfg  *config.Config
 }
 
-func NewRegionClient(cli *http.Client, cfg *config.Config) *RegionClient {
-	return &RegionClient{hCli: cli, cfg: cfg}
+func NewLocationClient(cli *http.Client, cfg *config.Config) *LocationClient {
+	return &LocationClient{hCli: cli, cfg: cfg}
 }
 
-func (rc *RegionClient) CreateRegion(region *core.Region) error {
-	return post(rc.hCli, rc.cfg.RegionApiURL, region)
+func (rc *LocationClient) CreateLocation(location *core.Location) error {
+	return post(rc.hCli, rc.cfg.LocationApiURL, mapToLocationDTO(location))
 }
 
-func (rc *RegionClient) UpdateRegion(region *core.Region) error {
-	return put(rc.hCli, rc.cfg.RegionApiURL, region)
+func (rc *LocationClient) UpdateLocation(location *core.Location) error {
+	return put(rc.hCli, rc.cfg.LocationApiURL, mapToLocationDTO(location))
 }
 
-func (rc *RegionClient) GetRegion(id string) (*core.Region, error) {
-	url := rc.cfg.RegionApiURL + id
-	return get[*core.Region](rc.hCli, url)
+func (rc *LocationClient) GetLocation(id string) (*core.Location, error) {
+	url := rc.cfg.LocationApiURL + id
+	summary, err := get[*location](rc.hCli, url)
+	if err != nil {
+		return nil, err
+	}
+	return mapToLocationModel(summary), nil
 }
 
-func (rc *RegionClient) GetRegionByPost(filter any) (*core.Region, error) {
-	return getByPost[*core.Region](rc.hCli, rc.cfg.RegionApiURL+"filter", filter)
+// TODO: replace any for a proper filter struct
+func (rc *LocationClient) List(filter any) ([]core.Location, error) {
+	summary, err := getByPost[[]location](rc.hCli, rc.cfg.LocationApiURL+"search", filter)
+	if err != nil {
+		return nil, err
+	}
+
+	locations := make([]core.Location, len(summary))
+	for i, l := range summary {
+		locations[i] = core.Location(l)
+	}
+
+	return locations, nil
 }
 
-func (rc *RegionClient) DeleteRegion(id string) error {
-	return delete(rc.hCli, rc.cfg.RegionApiURL+id)
+func (rc *LocationClient) DeleteLocation(id string) error {
+	return delete(rc.hCli, rc.cfg.LocationApiURL+id)
+}
+
+func mapToLocationModel(l *location) *core.Location {
+	return (*core.Location)(l)
+}
+
+func mapToLocationDTO(l *core.Location) *location {
+	return (*location)(l)
 }

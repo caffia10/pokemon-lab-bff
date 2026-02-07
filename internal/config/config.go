@@ -7,9 +7,10 @@ import (
 )
 
 type Config struct {
-	ServerPort    string `required:"true" split_words:"true"`
-	PokemonApiURL string `required:"true" split_words:"true"`
-	RegionApiURL  string `required:"true" split_words:"true"`
+	ServerPort     string `required:"true" split_words:"true"`
+	PokemonApiURL  string `required:"true" split_words:"true"`
+	RegionApiURL   string `required:"true" split_words:"true"`
+	LocationApiURL string `required:"true" split_words:"true"`
 }
 
 func LoadConfig() *Config {
