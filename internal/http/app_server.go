@@ -1,6 +1,7 @@
 package http
 
 import (
+	"errors"
 	"fmt"
 	"pokemon-lab-bff/internal/config"
 	"pokemon-lab-bff/internal/http/httpclient"
@@ -44,9 +45,33 @@ func (s *AppServer) registerPokemonCRUDRoutes() {
 
 }
 
-func (s *AppServer) ErrorHandler(c fiber.Ctx, err error) error {
+// maxLoggedBodyBytes caps the request body written to the log.
+const maxLoggedBodyBytes = 4 * 1024
 
-	s.logger.Error("internal server error", zap.Error(err))
+func (s *AppServer) ErrorHandler(c fiber.Ctx, err error) error {
+	code := fiber.StatusInternalServerError
+	var fe *fiber.Error
+	if errors.As(err, &fe) {
+		code = fe.Code
+	}
+
+	body := c.Body()
+	truncated := len(body) > maxLoggedBodyBytes
+	if truncated {
+		body = body[:maxLoggedBodyBytes]
+	}
+
+	s.logger.Error("request failed",
+		zap.Error(err),
+		zap.Int("status_code", code),
+		zap.String("method", c.Method()),
+		zap.String("path", c.OriginalURL()),
+		zap.String("content_type", c.Get(fiber.HeaderContentType)),
+		zap.Int("body_size", len(c.Body())),
+		// copy: fasthttp reuses the body buffer after the handler returns
+		zap.String("body", string(body)),
+		zap.Bool("body_truncated", truncated),
+	)
 
 	return fiber.DefaultErrorHandler(c, err)
 }
