@@ -2,6 +2,7 @@ package httpclient
 
 import (
 	"net/http"
+	"net/url"
 	"pokemon-lab-bff/internal/config"
 	"pokemon-lab-bff/internal/core"
 )
@@ -30,8 +31,11 @@ func NewPokemonClient(hc *http.Client, cfg *config.Config) *PokemonClient {
 }
 
 func (pc *PokemonClient) GetPokemon(id string) (*core.Pokemon, error) {
-	url := pc.cfg.PokemonApiURL + id
-	pkm, err := get[*pokemon](pc.hCli, url)
+	endpoint, err := url.JoinPath(pc.cfg.PokemonApiURL, id)
+	if err != nil {
+		return nil, err
+	}
+	pkm, err := get[*pokemon](pc.hCli, endpoint)
 	if err != nil {
 		return nil, err
 	}
@@ -48,7 +52,11 @@ func (pc *PokemonClient) UpdatePokemon(pkm *core.Pokemon) error {
 }
 
 func (pc *PokemonClient) DeletePokemon(id string) error {
-	return delete(pc.hCli, pc.cfg.PokemonApiURL+id)
+	endpoint, err := url.JoinPath(pc.cfg.PokemonApiURL, id)
+	if err != nil {
+		return err
+	}
+	return delete(pc.hCli, endpoint)
 }
 
 func (pc *PokemonClient) ListPokemons(filter *core.PokemonFilter) ([]core.Pokemon, error) {

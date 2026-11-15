@@ -2,6 +2,7 @@ package httpclient
 
 import (
 	"net/http"
+	"net/url"
 	"pokemon-lab-bff/internal/config"
 	"pokemon-lab-bff/internal/core"
 )
@@ -30,8 +31,11 @@ func (rc *RegionClient) UpdateRegion(region *core.RegionSummary) error {
 }
 
 func (rc *RegionClient) GetRegion(id string) (*core.RegionSummary, error) {
-	url := rc.cfg.RegionApiURL + id
-	summary, err := get[*regionSummary](rc.hCli, url)
+	endpoint, err := url.JoinPath(rc.cfg.RegionApiURL, id)
+	if err != nil {
+		return nil, err
+	}
+	summary, err := get[*regionSummary](rc.hCli, endpoint)
 	if err != nil {
 		return nil, err
 	}
@@ -40,7 +44,11 @@ func (rc *RegionClient) GetRegion(id string) (*core.RegionSummary, error) {
 
 // TODO: replace any for a proper filter struct
 func (rc *RegionClient) GetRegionByPost(filter any) (*core.RegionSummary, error) {
-	summary, err := getByPost[*regionSummary](rc.hCli, rc.cfg.RegionApiURL+"search", filter)
+	endpoint, err := url.JoinPath(rc.cfg.RegionApiURL, "search")
+	if err != nil {
+		return nil, err
+	}
+	summary, err := getByPost[*regionSummary](rc.hCli, endpoint, filter)
 	if err != nil {
 		return nil, err
 	}
@@ -48,7 +56,11 @@ func (rc *RegionClient) GetRegionByPost(filter any) (*core.RegionSummary, error)
 }
 
 func (rc *RegionClient) DeleteRegion(id string) error {
-	return delete(rc.hCli, rc.cfg.RegionApiURL+id)
+	endpoint, err := url.JoinPath(rc.cfg.RegionApiURL, id)
+	if err != nil {
+		return err
+	}
+	return delete(rc.hCli, endpoint)
 }
 
 func mapToRegionModel(region *regionSummary) *core.RegionSummary {

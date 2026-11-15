@@ -117,7 +117,7 @@ func doRequestAndDecode[T any](hCli *http.Client, url string, req *http.Request)
 
 	var decodeResponse T
 	jsonDecoder := json.NewDecoder(resp.Body)
-	if err := jsonDecoder.Decode(decodeResponse); err != nil {
+	if err := jsonDecoder.Decode(&decodeResponse); err != nil {
 		var zero T
 		return zero, err
 	}

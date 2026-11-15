@@ -2,6 +2,7 @@ package httpclient
 
 import (
 	"net/http"
+	"net/url"
 	"pokemon-lab-bff/internal/config"
 	"pokemon-lab-bff/internal/core"
 )
@@ -30,8 +31,11 @@ func (rc *LocationClient) UpdateLocation(location *core.Location) error {
 }
 
 func (rc *LocationClient) GetLocation(id string) (*core.Location, error) {
-	url := rc.cfg.LocationApiURL + id
-	summary, err := get[*location](rc.hCli, url)
+	endpoint, err := url.JoinPath(rc.cfg.LocationApiURL, id)
+	if err != nil {
+		return nil, err
+	}
+	summary, err := get[*location](rc.hCli, endpoint)
 	if err != nil {
 		return nil, err
 	}
@@ -40,7 +44,11 @@ func (rc *LocationClient) GetLocation(id string) (*core.Location, error) {
 
 // TODO: replace any for a proper filter struct
 func (rc *LocationClient) List(filter any) ([]core.Location, error) {
-	summary, err := getByPost[[]location](rc.hCli, rc.cfg.LocationApiURL+"search", filter)
+	endpoint, err := url.JoinPath(rc.cfg.LocationApiURL, "search")
+	if err != nil {
+		return nil, err
+	}
+	summary, err := getByPost[[]location](rc.hCli, endpoint, filter)
 	if err != nil {
 		return nil, err
 	}
@@ -54,7 +62,11 @@ func (rc *LocationClient) List(filter any) ([]core.Location, error) {
 }
 
 func (rc *LocationClient) DeleteLocation(id string) error {
-	return delete(rc.hCli, rc.cfg.LocationApiURL+id)
+	endpoint, err := url.JoinPath(rc.cfg.LocationApiURL, id)
+	if err != nil {
+		return err
+	}
+	return delete(rc.hCli, endpoint)
 }
 
 func mapToLocationModel(l *location) *core.Location {
