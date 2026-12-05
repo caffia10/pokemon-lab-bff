@@ -12,7 +12,7 @@ func CreatePokemonHandler(pkmCli *httpclient.PokemonClient) fiber.Handler {
 
 		var pkm core.Pokemon
 		if err := c.Bind().Body(&pkm); err != nil {
-			return c.Status(fiber.StatusBadRequest).SendString("Invalid request body")
+			return fiber.NewError(fiber.StatusBadRequest, "invalid request body: "+err.Error())
 		}
 
 		if err := pkmCli.CreatePokemon(&pkm); err != nil {
@@ -28,7 +28,7 @@ func GetPokemonHandler(pkmCli *httpclient.PokemonClient) fiber.Handler {
 		id := c.Params("id")
 
 		if id == "" {
-			return c.Status(fiber.StatusBadRequest).SendString("Missing Pokemon ID")
+			return fiber.NewError(fiber.StatusBadRequest, "missing pokemon id")
 		}
 
 		pkm, err := pkmCli.GetPokemon(id)
@@ -45,7 +45,7 @@ func UpdatePokemonHandler(pkmCli *httpclient.PokemonClient) fiber.Handler {
 
 		var pkm core.Pokemon
 		if err := c.Bind().Body(&pkm); err != nil {
-			return c.Status(fiber.StatusBadRequest).SendString("Invalid request body")
+			return fiber.NewError(fiber.StatusBadRequest, "invalid request body: "+err.Error())
 		}
 
 		if err := pkmCli.UpdatePokemon(&pkm); err != nil {
@@ -62,7 +62,7 @@ func DeletePokemonHandler(pkmCli *httpclient.PokemonClient) fiber.Handler {
 		id := c.Params("id")
 
 		if id == "" {
-			return c.Status(fiber.StatusBadRequest).SendString("Missing Pokemon ID")
+			return fiber.NewError(fiber.StatusBadRequest, "missing pokemon id")
 		}
 
 		if err := pkmCli.DeletePokemon(id); err != nil {

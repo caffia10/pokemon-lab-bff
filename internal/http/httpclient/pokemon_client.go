@@ -1,6 +1,7 @@
 package httpclient
 
 import (
+	"errors"
 	"net/http"
 	"net/url"
 	"pokemon-lab-bff/internal/config"
@@ -60,7 +61,12 @@ func (pc *PokemonClient) DeletePokemon(id string) error {
 }
 
 func (pc *PokemonClient) ListPokemons(filter *core.PokemonFilter) ([]core.Pokemon, error) {
-	pkms, err := getByPost[[]*pokemon](pc.hCli, pc.cfg.PokemonApiURL, filter)
+	// pokedex solo expone GET /api/pokemons (todos); POST en esa ruta es "crear".
+	// Filtrar requiere un endpoint de búsqueda en pokedex que todavía no existe.
+	if filter != nil && (len(filter.Ids) > 0 || len(filter.Names) > 0 || len(filter.Types) > 0 || len(filter.Categories) > 0) {
+		return nil, errors.New("pokemon filter not supported: pokedex has no search endpoint")
+	}
+	pkms, err := get[[]*pokemon](pc.hCli, pc.cfg.PokemonApiURL)
 	if err != nil {
 		return nil, err
 	}

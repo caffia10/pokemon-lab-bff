@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 )
 
@@ -30,6 +31,7 @@ func getByPost[T any](hCli *http.Client, url string, body any) (T, error) {
 		var zero T
 		return zero, err
 	}
+	req.Header.Set("Content-Type", "application/json")
 
 	return doRequestAndDecode[T](hCli, url, req)
 }
@@ -45,6 +47,7 @@ func post(hCli *http.Client, url string, body any) error {
 	if err != nil {
 		return err
 	}
+	req.Header.Set("Content-Type", "application/json")
 
 	resp, err := hCli.Do(req)
 	if err != nil {
@@ -53,7 +56,7 @@ func post(hCli *http.Client, url string, body any) error {
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("fail to retrieve data from %s, status code: %d", url, resp.StatusCode)
+		return upstreamError(url, resp)
 	}
 
 	return nil
@@ -69,6 +72,7 @@ func put(hCli *http.Client, url string, body any) error {
 	if err != nil {
 		return err
 	}
+	req.Header.Set("Content-Type", "application/json")
 
 	resp, err := hCli.Do(req)
 	if err != nil {
@@ -77,7 +81,7 @@ func put(hCli *http.Client, url string, body any) error {
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("fail to retrieve data from %s, status code: %d", url, resp.StatusCode)
+		return upstreamError(url, resp)
 	}
 
 	return nil
@@ -96,7 +100,7 @@ func delete(hCli *http.Client, url string) error {
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("fail to retrieve data from %s, status code: %d", url, resp.StatusCode)
+		return upstreamError(url, resp)
 	}
 
 	return nil
@@ -112,7 +116,7 @@ func doRequestAndDecode[T any](hCli *http.Client, url string, req *http.Request)
 
 	if resp.StatusCode != http.StatusOK {
 		var zero T
-		return zero, fmt.Errorf("fail to retrieve data from %s, status code: %d", url, resp.StatusCode)
+		return zero, upstreamError(url, resp)
 	}
 
 	var decodeResponse T
@@ -123,4 +127,28 @@ func doRequestAndDecode[T any](hCli *http.Client, url string, req *http.Request)
 	}
 
 	return decodeResponse, nil
+}
+
+// UpstreamError is a non-2xx answer from a downstream service. It keeps the status so the
+// error handler can tell "the caller asked for something wrong" (relay it) from "the service
+// broke" (our 500), and the body so the detail reaches the logs.
+type UpstreamError struct {
+	Method     string
+	URL        string
+	StatusCode int
+	Body       string
+}
+
+func (e *UpstreamError) Error() string {
+	return fmt.Sprintf("%s %s failed, status code: %d, body: %q", e.Method, e.URL, e.StatusCode, e.Body)
+}
+
+func upstreamError(url string, resp *http.Response) error {
+	body, _ := io.ReadAll(io.LimitReader(resp.Body, 1024))
+	return &UpstreamError{
+		Method:     resp.Request.Method,
+		URL:        url,
+		StatusCode: resp.StatusCode,
+		Body:       string(body),
+	}
 }
