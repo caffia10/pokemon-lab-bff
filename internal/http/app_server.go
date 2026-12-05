@@ -48,11 +48,29 @@ func (s *AppServer) registerPokemonCRUDRoutes() {
 // maxLoggedBodyBytes caps the request body written to the log.
 const maxLoggedBodyBytes = 4 * 1024
 
+// relayedUpstreamStatuses are the downstream answers that describe the caller's request, not a
+// failure of the downstream service, so the UI gets the same status. Anything else is our 500.
+var relayedUpstreamStatuses = map[int]bool{
+	fiber.StatusBadRequest: true,
+	fiber.StatusNotFound:   true,
+}
+
 func (s *AppServer) ErrorHandler(c fiber.Ctx, err error) error {
 	code := fiber.StatusInternalServerError
-	var fe *fiber.Error
-	if errors.As(err, &fe) {
+	// What the client gets; err itself, with the full detail, goes to the log.
+	response := err
+	var (
+		fe *fiber.Error
+		ue *httpclient.UpstreamError
+	)
+	switch {
+	case errors.As(err, &fe):
 		code = fe.Code
+	case errors.As(err, &ue) && relayedUpstreamStatuses[ue.StatusCode]:
+		code = ue.StatusCode
+		// The downstream's own message (e.g. "id must be a UUID: x"), not ue.Error(), which
+		// carries the internal URL.
+		response = fiber.NewError(code, ue.Body)
 	}
 
 	body := c.Body()
@@ -61,7 +79,12 @@ func (s *AppServer) ErrorHandler(c fiber.Ctx, err error) error {
 		body = body[:maxLoggedBodyBytes]
 	}
 
-	s.logger.Error("request failed",
+	// A 4xx is the caller's problem: keep it out of the error level.
+	log := s.logger.Error
+	if code < fiber.StatusInternalServerError {
+		log = s.logger.Warn
+	}
+	log("request failed",
 		zap.Error(err),
 		zap.Int("status_code", code),
 		zap.String("method", c.Method()),
@@ -73,5 +96,5 @@ func (s *AppServer) ErrorHandler(c fiber.Ctx, err error) error {
 		zap.Bool("body_truncated", truncated),
 	)
 
-	return fiber.DefaultErrorHandler(c, err)
+	return fiber.DefaultErrorHandler(c, response)
 }

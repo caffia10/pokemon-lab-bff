@@ -129,8 +129,26 @@ func doRequestAndDecode[T any](hCli *http.Client, url string, req *http.Request)
 	return decodeResponse, nil
 }
 
-// upstreamError keeps the upstream response body so its error detail reaches the logs.
+// UpstreamError is a non-2xx answer from a downstream service. It keeps the status so the
+// error handler can tell "the caller asked for something wrong" (relay it) from "the service
+// broke" (our 500), and the body so the detail reaches the logs.
+type UpstreamError struct {
+	Method     string
+	URL        string
+	StatusCode int
+	Body       string
+}
+
+func (e *UpstreamError) Error() string {
+	return fmt.Sprintf("%s %s failed, status code: %d, body: %q", e.Method, e.URL, e.StatusCode, e.Body)
+}
+
 func upstreamError(url string, resp *http.Response) error {
 	body, _ := io.ReadAll(io.LimitReader(resp.Body, 1024))
-	return fmt.Errorf("%s %s failed, status code: %d, body: %q", resp.Request.Method, url, resp.StatusCode, body)
+	return &UpstreamError{
+		Method:     resp.Request.Method,
+		URL:        url,
+		StatusCode: resp.StatusCode,
+		Body:       string(body),
+	}
 }
