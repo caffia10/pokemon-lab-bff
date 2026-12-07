@@ -8,6 +8,8 @@ type Pokemon struct {
 	Category  string   `json:"category"`
 	Weight    string   `json:"weight"`
 	IsStarter bool     `json:"isStarter"`
+	// Species this one evolves into, as pokedex ids. The UI resolves them against the list.
+	EvolutionIds []string `json:"evolutionIds"`
 }
 
 type PokemonFilter struct {

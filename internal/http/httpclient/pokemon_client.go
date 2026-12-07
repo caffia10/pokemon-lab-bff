@@ -9,12 +9,13 @@ import (
 )
 
 type pokemon struct {
-	ID       string        `json:"id"`
-	Name     string        `json:"name"`
-	Types    []pokemonType `json:"types"`
-	ImgUrl   string        `json:"imgUrl"`
-	Category string        `json:"category"`
-	Weight   string        `json:"weight"`
+	ID           string        `json:"id"`
+	Name         string        `json:"name"`
+	Types        []pokemonType `json:"types"`
+	ImgUrl       string        `json:"imgUrl"`
+	Category     string        `json:"category"`
+	Weight       string        `json:"weight"`
+	EvolutionIds []string      `json:"evolutionIds"`
 }
 
 type pokemonType struct {
@@ -83,12 +84,13 @@ func mapToModel(pkm *pokemon) core.Pokemon {
 		types[i] = t.Name
 	}
 	return core.Pokemon{
-		ID:       pkm.ID,
-		Name:     pkm.Name,
-		Types:    types,
-		ImgUrl:   pkm.ImgUrl,
-		Category: pkm.Category,
-		Weight:   pkm.Weight,
+		ID:           pkm.ID,
+		Name:         pkm.Name,
+		Types:        types,
+		ImgUrl:       pkm.ImgUrl,
+		Category:     pkm.Category,
+		Weight:       pkm.Weight,
+		EvolutionIds: pkm.EvolutionIds,
 	}
 }
 
@@ -98,11 +100,12 @@ func mapToDTO(pkm *core.Pokemon) *pokemon {
 		types[i] = pokemonType{Name: t}
 	}
 	return &pokemon{
-		ID:       pkm.ID,
-		Name:     pkm.Name,
-		Types:    types,
-		ImgUrl:   pkm.ImgUrl,
-		Category: pkm.Category,
-		Weight:   pkm.Weight,
+		ID:           pkm.ID,
+		Name:         pkm.Name,
+		Types:        types,
+		ImgUrl:       pkm.ImgUrl,
+		Category:     pkm.Category,
+		Weight:       pkm.Weight,
+		EvolutionIds: pkm.EvolutionIds,
 	}
 }
